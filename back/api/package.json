@@ -1,0 +1,39 @@
+{
+  "name": "usof-api",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node --env-file=../.env.dev index.js",
+    "dev": "node --env-file=../.env.local index.js",
+    "start:prod": "node --env-file=../.env.prod index.js",
+    "db:init": "sudo node --env-file=../.env.local db/init.js",
+    "db:init-win": "node --env-file=../.env.local db/init.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "argon2": "^0.44.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "csurf": "^1.11.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "googleapis": "^159.0.0",
+    "helmet": "^8.1.0",
+    "js-sha3": "^0.9.3",
+    "jsonwebtoken": "^9.0.0",
+    "multer": "^2.0.2",
+    "mysql2": "^3.14.1",
+    "node-fetch": "^3.3.2",
+    "nodemailer": "^7.0.6",
+    "qrcode": "^1.5.4",
+    "sanitize-html": "^2.17.0",
+    "speakeasy": "^2.0.0",
+    "ws": "^8.18.2",
+    "zod": "^4.1.8"
+  }
+}

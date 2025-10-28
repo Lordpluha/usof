@@ -1,0 +1,26 @@
+{
+  "name": "usof",
+  "version": "1.0.0",
+  "description": "Copy of stackoverflow",
+  "author": "Lordpluha",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev:api": "cd api && npm run dev",
+    "dev:admin": "cd admin && npm run dev",
+    "dev": "npm-run-all --parallel dev:api dev:admin",
+    "start:api": "cd api && npm run start",
+    "start:admin": "cd admin && npm run start",
+    "start": "npm-run-all --parallel start:api start:admin",
+    "db:init": "cd api && npm run db:init",
+    "db:init-win": "cd api && npm run db:init-win",
+    "install:api": "cd api && npm install",
+    "install": "npm-run-all --parallel install:api && cd api && npm run db:init",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@trivago/prettier-plugin-sort-imports": "^5.2.2",
+    "npm-run-all": "^4.1.5",
+    "prettier": "^3.6.2"
+  }
+}

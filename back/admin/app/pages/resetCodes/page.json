@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "type": "table",
+  "title": "Reset codes",
+  "hideInSidebar": false,
+  "config": {
+    "dataSource": "mysql_db_8pm8xg",
+    "fetchStrategy": "databaseTable",
+    "table": "password_reset_codes"
+  }
+}

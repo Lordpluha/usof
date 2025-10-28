@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "type": "table",
+  "title": "Posts",
+  "hideInSidebar": false,
+  "config": {
+    "dataSource": "mysql_db_8pm8xg",
+    "fetchStrategy": "databaseTable",
+    "table": "posts"
+  }
+}

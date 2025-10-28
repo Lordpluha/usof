@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Успешная авторизация</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 100px auto;
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .success-container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            color: #333;
+        }
+        .success-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #28a745;
+            margin-bottom: 20px;
+        }
+        .back-button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 20px;
+        }
+        .back-button:hover {
+            background-color: #0056b3;
+        }
+        .user-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: left;
+        }
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin-right: 15px;
+            border: 3px solid #007bff;
+        }
+        .user-details {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .user-text {
+            flex: 1;
+        }
+        .oauth-badge {
+            background: #28a745;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="success-container">
+        <div class="success-icon">✅</div>
+        <h1>Авторизация успешна!</h1>
+        <p>Вы успешно вошли в систему через Google OAuth.</p>
+
+        <div class="user-info">
+            <h3>Информация о сессии:</h3>
+            <p><strong>Статус:</strong> Авторизован</p>
+            <p><strong>Время:</strong> <span id="currentTime"></span></p>
+            <p><strong>Метод:</strong> Google OAuth 2.0</p>
+        </div>
+
+        <div class="user-info" id="userInfoContainer" style="display: none;">
+            <h3>Информация о пользователе:</h3>
+            <div id="userInfo"></div>
+        </div>
+
+        <div style="text-align: center; margin: 20px 0;">
+            <button onclick="loadUserInfo()" class="back-button" style="background-color: #17a2b8;">
+                👤 Загрузить информацию о пользователе
+            </button>
+        </div>
+
+        <a href="/google-oauth-test.html" class="back-button">Вернуться к тестам</a>
+        <br><br>
+        <a href="/" class="back-button" style="background-color: #28a745;">На главную API</a>
+        <br><br>
+        <button onclick="checkAuth()" class="back-button">Проверить токены</button>
+        <div id="auth-status"></div>
+    </div>
+
+    <script>
+        // Отображение текущего времени
+        document.getElementById('currentTime').textContent = new Date().toLocaleString();
+
+        // Загрузка информации о пользователе при загрузке страницы
+        window.addEventListener('load', loadUserInfo);
+
+        async function loadUserInfo() {
+            console.log('🔄 Loading user info...');
+            try {
+                const response = await fetch('/api/auth/me', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+
+                console.log('📥 Response status:', response.status);
+                console.log('📥 Response headers:', response.headers);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('✅ User data received:', data);
+                    displayUserInfo(data.user);
+                } else {
+                    const errorData = await response.json();
+                    console.error('❌ Failed to load user info:', errorData);
+
+                    // Показываем сообщение об ошибке на странице
+                    const userInfoContainer = document.getElementById('userInfoContainer');
+                    const userInfoDiv = document.getElementById('userInfo');
+                    userInfoDiv.innerHTML = `
+                        <div style="background: #f8d7da; padding: 15px; border-radius: 8px; color: #721c24;">
+                            ❌ Не удалось загрузить информацию о пользователе: ${errorData.message || 'Неизвестная ошибка'}
+                            <br><br>
+                            <button onclick="loadUserInfo()" style="background: #dc3545; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer;">
+                                🔄 Попробовать снова
+                            </button>
+                        </div>
+                    `;
+                    userInfoContainer.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('❌ Error loading user info:', error);
+
+                // Показываем сообщение об ошибке сети на странице
+                const userInfoContainer = document.getElementById('userInfoContainer');
+                const userInfoDiv = document.getElementById('userInfo');
+                userInfoDiv.innerHTML = `
+                    <div style="background: #f8d7da; padding: 15px; border-radius: 8px; color: #721c24;">
+                        ❌ Ошибка подключения к серверу: ${error.message}
+                        <br><br>
+                        <button onclick="loadUserInfo()" style="background: #dc3545; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer;">
+                            🔄 Попробовать снова
+                        </button>
+                    </div>
+                `;
+                userInfoContainer.style.display = 'block';
+            }
+        }
+
+        function displayUserInfo(user) {
+            console.log('🎨 Displaying user info:', user);
+            const userInfoContainer = document.getElementById('userInfoContainer');
+            const userInfoDiv = document.getElementById('userInfo');
+
+            if (!user) {
+                console.error('❌ User data is null or undefined');
+                return;
+            }
+
+            userInfoDiv.innerHTML = `
+                <div class="user-details">
+                    ${user.avatar ? `<img src="${user.avatar}" alt="Avatar" class="avatar">` : ''}
+                    <div class="user-text">
+                        <h4>${user.full_name || user.login}
+                            ${user.google_id ? '<span class="oauth-badge">Google</span>' : ''}
+                        </h4>
+                        <p><strong>Email:</strong> ${user.email}
+                            ${user.email_verified ? '✅' : '❌'}
+                        </p>
+                    </div>
+                </div>
+                <p><strong>Логин:</strong> ${user.login}</p>
+                <p><strong>ID:</strong> ${user.id}</p>
+                <p><strong>Роль:</strong> ${user.role}</p>
+                <p><strong>Рейтинг:</strong> ${user.rating}</p>
+                <p><strong>Зарегистрирован:</strong> ${new Date(user.created_at).toLocaleString()}</p>
+                ${user.description ? `<p><strong>Описание:</strong> ${user.description}</p>` : ''}
+                ${user.google_id ? `<p><strong>Google ID:</strong> ${user.google_id}</p>` : ''}
+            `;
+
+            userInfoContainer.style.display = 'block';
+            console.log('✅ User info displayed successfully');
+        }
+
+        // Функция проверки авторизации
+        async function checkAuth() {
+            const statusDiv = document.getElementById('auth-status');
+            statusDiv.innerHTML = '<p>Проверяем токены...</p>';
+
+            try {
+                const response = await fetch('/api/auth/refresh', {
+                    method: 'POST',
+                    credentials: 'include' // Включаем cookies
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    statusDiv.innerHTML = `
+                        <div style="background: #d4edda; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                            ✅ Токены валидны: ${data.message}
+                        </div>
+                    `;
+                } else {
+                    const errorData = await response.json();
+                    statusDiv.innerHTML = `
+                        <div style="background: #f8d7da; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                            ❌ Ошибка токенов: ${errorData.message}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <div style="background: #f8d7da; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                        ❌ Ошибка соединения: ${error.message}
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

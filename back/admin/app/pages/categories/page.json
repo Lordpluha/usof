@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "type": "table",
+  "title": "Categories",
+  "hideInSidebar": false,
+  "config": {
+    "dataSource": "mysql_db_8pm8xg",
+    "fetchStrategy": "databaseTable",
+    "table": "categories"
+  }
+}

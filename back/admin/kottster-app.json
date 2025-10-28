@@ -1,0 +1,17 @@
+{
+  "id": "5d6cf812-fc51-4c6a-af41-2c10cc4f208b",
+  "meta": {
+    "name": "Usof admin",
+    "icon": "https://web.kottster.app/icon.png"
+  },
+  "menuPageOrder": [
+    "categories",
+    "comments",
+    "likes",
+    "notifications",
+    "resetCodes",
+    "posts",
+    "sessions",
+    "users"
+  ]
+}

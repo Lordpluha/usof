@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS categories (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title       VARCHAR(255) NOT NULL,
+  description TEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

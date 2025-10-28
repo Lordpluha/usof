@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2FA Testing</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .form-group {
+            margin: 10px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        input {
+            width: 300px;
+            padding: 8px;
+            margin-bottom: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 3px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .qr-code {
+            margin: 10px 0;
+        }
+        .backup-codes {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 3px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>2FA Testing Interface</h1>
+
+    <!-- Login Section -->
+    <div class="section">
+        <h2>1. Login</h2>
+        <div class="form-group">
+            <label>Login/Email:</label>
+            <input type="text" id="loginUsername" placeholder="Username or email">
+        </div>
+        <div class="form-group">
+            <label>Password:</label>
+            <input type="password" id="loginPassword" placeholder="Password">
+        </div>
+        <div class="form-group">
+            <label>2FA Token (if enabled):</label>
+            <input type="text" id="loginToken" placeholder="123456" maxlength="6">
+        </div>
+        <button onclick="login()">Login</button>
+        <div id="loginResult" class="result" style="display: none;"></div>
+    </div>
+
+    <!-- User Info Section -->
+    <div class="section">
+        <h2>2. Get User Info</h2>
+        <button onclick="getUserInfo()">Get User Info</button>
+        <div id="userInfoResult" class="result" style="display: none;"></div>
+    </div>
+
+    <!-- 2FA Status Section -->
+    <div class="section">
+        <h2>3. Check 2FA Status</h2>
+        <button onclick="get2FAStatus()">Get 2FA Status</button>
+        <div id="statusResult" class="result" style="display: none;"></div>
+    </div>
+
+    <!-- 2FA Setup Section -->
+    <div class="section">
+        <h2>4. Setup 2FA</h2>
+        <div class="form-group">
+            <label>Current Password:</label>
+            <input type="password" id="setupPassword" placeholder="Current password">
+        </div>
+        <button onclick="setup2FA()">Setup 2FA</button>
+        <div id="setupResult" class="result" style="display: none;"></div>
+    </div>
+
+    <!-- 2FA Enable Section -->
+    <div class="section">
+        <h2>5. Enable 2FA</h2>
+        <div class="form-group">
+            <label>TOTP Token:</label>
+            <input type="text" id="enableToken" placeholder="123456" maxlength="6">
+        </div>
+        <div class="form-group">
+            <label>Current Password:</label>
+            <input type="password" id="enablePassword" placeholder="Current password">
+        </div>
+        <button onclick="enable2FA()">Enable 2FA</button>
+        <div id="enableResult" class="result" style="display: none;"></div>
+    </div>
+
+    <!-- 2FA Verify Section -->
+    <div class="section">
+        <h2>6. Verify 2FA Token</h2>
+        <div class="form-group">
+            <label>TOTP Token:</label>
+            <input type="text" id="verifyToken" placeholder="123456" maxlength="6">
+        </div>
+        <button onclick="verify2FA()">Verify Token</button>
+        <div id="verifyResult" class="result" style="display: none;"></div>
+    </div>
+
+    <!-- 2FA Disable Section -->
+    <div class="section">
+        <h2>7. Disable 2FA</h2>
+        <div class="form-group">
+            <label>Current Password:</label>
+            <input type="password" id="disablePassword" placeholder="Current password">
+        </div>
+        <button onclick="disable2FA()">Disable 2FA</button>
+        <div id="disableResult" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3001/api';
+
+        function showResult(elementId, message, isSuccess = true) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = `result ${isSuccess ? 'success' : 'error'}`;
+            element.innerHTML = message;
+        }
+
+        async function makeRequest(url, options = {}) {
+            try {
+                const response = await fetch(`${API_BASE}${url}`, {
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+
+                const data = await response.json();
+                return { success: response.ok, data, status: response.status };
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const token = document.getElementById('loginToken').value;
+
+            const body = { login: username, password };
+            if (token) body.token = token;
+
+            const result = await makeRequest('/auth/login', {
+                method: 'POST',
+                body: JSON.stringify(body)
+            });
+
+            if (result.success) {
+                showResult('loginResult', `✅ ${result.data.message}`, true);
+            } else if (result.status === 422 && result.data.requires2FA) {
+                showResult('loginResult', `⚠️ ${result.data.message}. Please enter 2FA token and try again.`, false);
+            } else {
+                showResult('loginResult', `❌ ${result.data?.message || result.error}`, false);
+            }
+        }
+
+        async function getUserInfo() {
+            const result = await makeRequest('/auth/me');
+
+            if (result.success) {
+                const user = result.data.user;
+                const info = `
+                    <strong>User Info:</strong><br>
+                    ID: ${user.id}<br>
+                    Login: ${user.login}<br>
+                    Email: ${user.email}<br>
+                    2FA Enabled: ${user.is_2fa_enabled ? 'Yes' : 'No'}
+                `;
+                showResult('userInfoResult', info, true);
+            } else {
+                showResult('userInfoResult', `❌ ${result.data?.message || result.error}`, false);
+            }
+        }
+
+        async function get2FAStatus() {
+            const result = await makeRequest('/auth/2fa/status');
+
+            if (result.success) {
+                const status = `
+                    <strong>2FA Status:</strong><br>
+                    Enabled: ${result.data.is2FAEnabled ? 'Yes' : 'No'}<br>
+                    Setup: ${result.data.isSetup ? 'Yes' : 'No'}<br>
+                    Backup Codes: ${result.data.backupCodesCount}
+                `;
+                showResult('statusResult', status, true);
+            } else {
+                showResult('statusResult', `❌ ${result.data?.message || result.error}`, false);
+            }
+        }
+
+        async function setup2FA() {
+            const password = document.getElementById('setupPassword').value;
+
+            const result = await makeRequest('/auth/2fa/setup', {
+                method: 'POST',
+                body: JSON.stringify({ password })
+            });
+
+            if (result.success) {
+                const response = `
+                    <strong>✅ 2FA Setup Initiated</strong><br>
+                    <div class="qr-code">
+                        <img src="${result.data.qrCode}" alt="QR Code" style="max-width: 200px;"><br>
+                        <strong>Manual Entry Key:</strong> ${result.data.manualEntryKey}
+                    </div>
+                    <p>Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)</p>
+                `;
+                showResult('setupResult', response, true);
+            } else {
+                showResult('setupResult', `❌ ${result.data?.message || result.error}`, false);
+            }
+        }
+
+        async function enable2FA() {
+            const token = document.getElementById('enableToken').value;
+            const password = document.getElementById('enablePassword').value;
+
+            const result = await makeRequest('/auth/2fa/enable', {
+                method: 'POST',
+                body: JSON.stringify({ token, password })
+            });
+
+            if (result.success) {
+                const response = `
+                    <strong>✅ 2FA Enabled Successfully!</strong><br>
+                    <div class="backup-codes">
+                        <strong>Backup Codes (save these!):</strong><br>
+                        ${result.data.backupCodes.join('<br>')}
+                    </div>
+                `;
+                showResult('enableResult', response, true);
+            } else {
+                showResult('enableResult', `❌ ${result.data?.message || result.error}`, false);
+            }
+        }
+
+        async function verify2FA() {
+            const token = document.getElementById('verifyToken').value;
+
+            const result = await makeRequest('/auth/2fa/verify', {
+                method: 'POST',
+                body: JSON.stringify({ token })
+            });
+
+            if (result.success) {
+                showResult('verifyResult', `✅ Token is valid!`, true);
+            } else {
+                showResult('verifyResult', `❌ ${result.data?.message || result.error}`, false);
+            }
+        }
+
+        async function disable2FA() {
+            const password = document.getElementById('disablePassword').value;
+
+            const result = await makeRequest('/auth/2fa/disable', {
+                method: 'POST',
+                body: JSON.stringify({ password })
+            });
+
+            if (result.success) {
+                showResult('disableResult', `✅ 2FA disabled successfully!`, true);
+            } else {
+                showResult('disableResult', `❌ ${result.data?.message || result.error}`, false);
+            }
+        }
+    </script>
+</body>
+</html>
